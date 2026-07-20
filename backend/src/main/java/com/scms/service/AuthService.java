@@ -45,6 +45,9 @@ import java.util.stream.Collectors;
  *     access AND refresh token previously issued to that user — see
  *     JwtUtil / JwtAuthFilter.
  *
+ *   • changePassword() lets a user change their own password — see its own
+ *     javadoc for why it reissues tokens rather than just saving a new hash.
+ *
  *   • IP extraction now goes through HttpRequestUtils, which only trusts
  *     X-Forwarded-For when the request actually came from a configured
  *     trusted reverse proxy — closing the v1.3 spoofing vulnerability.
@@ -171,6 +174,39 @@ public class AuthService {
         user.setTokenVersion(user.getTokenVersion() + 1);
         userRepository.save(user);
         log.info("User logged out (tokens revoked): {}", user.getEmail());
+    }
+
+    /**
+     * Changes the caller's own password.
+     *
+     * MENTOR NOTE — why this reissues tokens instead of just saving the hash:
+     * Changing a password is the textbook moment to invalidate every OTHER
+     * session — if your password leaked and someone else is logged in as
+     * you right now, changing it should kick them out. That's exactly what
+     * bumping tokenVersion does (see User.tokenVersion / JwtUtil). But that
+     * same bump would also invalidate the access token the CURRENT request
+     * is using, logging the user out of their own change-password action.
+     * So we bump the version AND immediately issue a fresh token pair tied
+     * to the new version — every other device's old tokens stop working,
+     * while this session transitions seamlessly to the new ones (the
+     * frontend swaps its stored access token from this response, see
+     * AuthContext.updateSession()).
+     */
+    @Transactional
+    public AuthResult changePassword(User user, String currentPassword, String newPassword) {
+        if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
+            throw new IllegalArgumentException("Current password is incorrect.");
+        }
+        if (passwordEncoder.matches(newPassword, user.getPassword())) {
+            throw new IllegalArgumentException("New password must be different from your current password.");
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setTokenVersion(user.getTokenVersion() + 1);
+        userRepository.save(user);
+
+        log.info("Password changed for {} — all other sessions revoked", user.getEmail());
+        return issueTokenPair(user);
     }
 
     // ── Private helpers ────────────────────────────────────────────────────

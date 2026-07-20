@@ -1,5 +1,5 @@
 import React from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { NavLink, Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useSidebar } from '../context/SidebarContext'
 
@@ -26,6 +26,7 @@ const NAV_ICON = {
   reports:    'M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
   queue:      'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
   assign:     'M9 11l3 3L22 4 M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11',
+  profile:    'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2 M12 11a4 4 0 100-8 4 4 0 000 8z',
   logout:     'M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1',
   close:      'M18 6L6 18M6 6l12 12',
 }
@@ -61,17 +62,20 @@ export default function Sidebar() {
     { to: '/queue',              label: 'My Queue',        icon: 'queue'      },
     { to: '/users',              label: 'Users',           icon: 'users'      },
     { to: '/reports',            label: 'Reports',         icon: 'reports'    },
+    { to: '/profile',            label: 'My Account',      icon: 'profile'    },
   ]
 
   const staffLinks = [
     { to: '/dashboard',  label: 'Dashboard',  icon: 'dashboard' },
     { to: '/queue',      label: 'My Queue',   icon: 'queue'     },
+    { to: '/profile',    label: 'My Account', icon: 'profile'   },
   ]
 
   const userLinks = [
     { to: '/dashboard',            label: 'Dashboard',      icon: 'dashboard'  },
     { to: '/complaints',           label: 'My Complaints',  icon: 'complaints' },
     { to: '/complaints/new',       label: 'New Complaint',  icon: 'new'        },
+    { to: '/profile',              label: 'My Account',     icon: 'profile'    },
   ]
 
   const links = isAdmin() ? adminLinks : isStaff() ? staffLinks : userLinks
@@ -126,7 +130,7 @@ export default function Sidebar() {
 
         {/* User profile + logout at bottom */}
         <div className="sidebar-footer">
-          <div className="sidebar-user">
+          <Link to="/profile" className="sidebar-user" onClick={close} title="Edit your profile">
             <div className="sidebar-avatar" aria-hidden="true">
               {user?.firstName?.[0]}{user?.lastName?.[0]}
             </div>
@@ -136,7 +140,7 @@ export default function Sidebar() {
               </span>
               <span className="sidebar-user-email">{user?.email}</span>
             </div>
-          </div>
+          </Link>
           <button className="sidebar-logout" onClick={handleLogout} aria-label="Sign out">
             <NavIcon d={NAV_ICON.logout} />
             Sign out

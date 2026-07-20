@@ -97,13 +97,29 @@ export function AuthProvider({ children }) {
     localStorage.removeItem(STORAGE_KEY)
   }, [])
 
+  /**
+   * Merges a partial update (e.g. new firstName/lastName from the Profile
+   * page) into the locally-stored user object. Unlike updateSession(), this
+   * does NOT touch the access token — a name/phone change has nothing to do
+   * with credentials, so no token reissue happens on the backend either
+   * (see ProfileService.updateProfile() vs AuthService.changePassword()).
+   */
+  const patchUser = useCallback((partial) => {
+    setUser(prev => {
+      if (!prev) return prev
+      const next = { ...prev, ...partial }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+      return next
+    })
+  }, [])
+
   const isAdmin        = () => user?.roles?.includes('ADMIN') ?? false
   const isStaff         = () => user?.roles?.includes('STAFF') ?? false
   const isStaffOrAdmin = () => isStaff() || isAdmin()
 
   return (
     <AuthContext.Provider value={{
-      user, loading, login, logout, updateSession, clearSession,
+      user, loading, login, logout, updateSession, clearSession, patchUser,
       isAdmin, isStaff, isStaffOrAdmin,
     }}>
       {children}

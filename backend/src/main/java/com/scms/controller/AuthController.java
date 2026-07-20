@@ -1,6 +1,7 @@
 package com.scms.controller;
 
 import com.scms.dto.AuthDtos.*;
+import com.scms.dto.ProfileDtos.ChangePasswordRequest;
 import com.scms.model.User;
 import com.scms.service.AuthService;
 import com.scms.service.AuthService.AuthResult;
@@ -29,6 +30,11 @@ import org.springframework.web.bind.annotation.*;
  *     a new access token (and rotates the refresh cookie). The frontend
  *     calls this transparently when an access token expires — see
  *     frontend/src/api/axios.js's response interceptor.
+ *
+ *   • POST /api/auth/change-password — lets a logged-in user change their
+ *     own password. Returns a fresh token pair (and rotates the refresh
+ *     cookie) so the CURRENT session keeps working seamlessly while every
+ *     OTHER session is revoked — see AuthService.changePassword().
  *
  *   • POST /api/auth/logout — revokes all of the user's tokens (via
  *     AuthService.logout → User.tokenVersion bump) and clears the cookie.
@@ -72,6 +78,16 @@ public class AuthController {
     public ResponseEntity<AuthResponse> refresh(
             @CookieValue(name = REFRESH_COOKIE_NAME, required = false) String refreshToken) {
         AuthResult result = authService.refresh(refreshToken);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, buildRefreshCookie(result).toString())
+                .body(result.getBody());
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<AuthResponse> changePassword(
+            @Valid @RequestBody ChangePasswordRequest req,
+            @AuthenticationPrincipal User actor) {
+        AuthResult result = authService.changePassword(actor, req.getCurrentPassword(), req.getNewPassword());
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, buildRefreshCookie(result).toString())
                 .body(result.getBody());

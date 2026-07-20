@@ -14,6 +14,7 @@ import AdminUsers                from './pages/AdminUsers'
 import AdminReports              from './pages/AdminReports'
 import AdminAssignments          from './pages/AdminAssignments'
 import StaffQueue                from './pages/StaffQueue'
+import ProfilePage                from './pages/ProfilePage'
 
 /*
   App.jsx — root component.
@@ -99,6 +100,8 @@ function AppRoutes() {
           element={<ProtectedRoute><NewComplaint /></ProtectedRoute>} />
         <Route path="/complaints/:id"
           element={<ProtectedRoute><ComplaintDetail /></ProtectedRoute>} />
+        <Route path="/profile"
+          element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
 
         {/* ── Staff + Admin (StaffRoute) ──────────────────────────────── */}
         <Route path="/queue"

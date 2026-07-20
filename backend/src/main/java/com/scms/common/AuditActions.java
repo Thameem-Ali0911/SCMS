@@ -25,4 +25,6 @@ public final class AuditActions {
     public static final String LOGOUT        = "LOGOUT";
     public static final String ROLE_CHANGE   = "ROLE_CHANGE";
     public static final String STATUS_TOGGLE = "STATUS_TOGGLE";
+    public static final String PROFILE_UPDATE   = "PROFILE_UPDATE";
+    public static final String PASSWORD_CHANGE  = "PASSWORD_CHANGE";
 }
