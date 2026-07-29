@@ -1,0 +1,36 @@
+# render.yaml — Render Blueprint for one-click backend deployment.
+# See https://docs.render.com/blueprint-spec
+#
+# Usage:
+# 1. Connect this GitHub repo to Render
+# 2. Render detects this file and creates the service automatically
+# 3. Set environment variables in the Render dashboard
+
+services:
+  - type: web
+    name: scms-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    region: oregon
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: DB_URL
+        sync: false  # Set manually — Supabase JDBC connection string
+      - key: DB_USER
+        sync: false  # Set manually — Supabase DB user
+      - key: DB_PASS
+        sync: false  # Set manually — Supabase DB password
+      - key: JWT_SECRET
+        generateValue: true  # Render auto-generates a secure random value
+      - key: CORS_ORIGINS
+        sync: false  # Set to your Vercel frontend URL
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: HSTS_ENABLED
+        value: "true"
+      - key: EMAIL_ENABLED
+        value: "false"
