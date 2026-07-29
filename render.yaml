@@ -19,13 +19,13 @@ services:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
       - key: DB_URL
-        value: jdbc:postgresql://db.nlvswcfznlnwjodiafrz.supabase.co:5432/postgres?user=postgres&password=root
+        value: jdbc:postgresql://aws-1-ap-south-1.pooler.supabase.com:5432/postgres?user=postgres.nlvswcfznlnwjodiafrz&password=Thameem@Ali@0911
       - key: DB_USER
-        value: postgres
+        value: postgres.nlvswcfznlnwjodiafrz
       - key: DB_PASS
         value: Thameem@Ali@0911
       - key: JWT_SECRET
-        Value: CT7FWHH/vV72L+yAdddieGfP/BQBQN+GAcz3pxYj/M6W5tJyb1zAp9dkyYGH8GIDb0+nmddqIWMy+ZkdKzLfqw==
+        value: CT7FWHH/vV72L+yAdddieGfP/BQBQN+GAcz3pxYj/M6W5tJyb1zAp9dkyYGH8GIDb0+nmddqIWMy+ZkdKzLfqw==
       - key: CORS_ORIGINS
         value: https://scms-frontend-swart.vercel.app
       - key: COOKIE_SECURE
