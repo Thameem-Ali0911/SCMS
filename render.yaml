@@ -19,15 +19,15 @@ services:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
       - key: DB_URL
-        sync: false  # Set manually — Supabase JDBC connection string
+        value: jdbc:postgresql://db.nlvswcfznlnwjodiafrz.supabase.co:5432/postgres?user=postgres&password=root
       - key: DB_USER
-        sync: false  # Set manually — Supabase DB user
+        value: postgres
       - key: DB_PASS
-        sync: false  # Set manually — Supabase DB password
+        value: Thameem@Ali@0911
       - key: JWT_SECRET
-        generateValue: true  # Render auto-generates a secure random value
+        Value: CT7FWHH/vV72L+yAdddieGfP/BQBQN+GAcz3pxYj/M6W5tJyb1zAp9dkyYGH8GIDb0+nmddqIWMy+ZkdKzLfqw==
       - key: CORS_ORIGINS
-        sync: false  # Set to your Vercel frontend URL
+        value: https://scms-frontend-swart.vercel.app
       - key: COOKIE_SECURE
         value: "true"
       - key: HSTS_ENABLED
