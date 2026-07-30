@@ -3,6 +3,7 @@ package com.scms.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.scms.dto.AuthDtos.AuthResponse;
 import com.scms.service.AuthService;
+import com.scms.security.JwtUtil;
 import com.scms.service.AuthService.AuthResult;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +34,7 @@ class AuthControllerTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
     @MockBean private AuthService authService;
+    @MockBean private JwtUtil jwtUtil;
 
     @Test
     void register_withInvalidEmail_returns400WithFieldErrors() throws Exception {
