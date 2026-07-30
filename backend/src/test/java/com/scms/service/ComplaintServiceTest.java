@@ -97,7 +97,7 @@ class ComplaintServiceTest {
         assertEquals("HIGH", response.getPriority());
         assertEquals("IT & Infrastructure", response.getCategory());
         verify(auditLogRepository).save(any(AuditLog.class));
-        verify(eventPublisher).publishEvent(any());
+        verify(eventPublisher).publishEvent((Object) any());
     }
 
     @Test
@@ -143,7 +143,7 @@ class ComplaintServiceTest {
         var response = complaintService.updateStatus(100L, req, staff, false);
 
         assertEquals("IN_PROGRESS", response.getStatus());
-        verify(eventPublisher).publishEvent(any());
+        verify(eventPublisher).publishEvent((Object) any());
     }
 
     @Test
@@ -179,7 +179,7 @@ class ComplaintServiceTest {
 
         assertEquals(staff.getId(), response.getAssignedToId());
         assertEquals("IN_REVIEW", response.getStatus());
-        verify(eventPublisher, atLeastOnce()).publishEvent(any());
+        verify(eventPublisher, atLeastOnce()).publishEvent((Object) any());
     }
 
     @Test

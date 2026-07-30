@@ -11,11 +11,13 @@ C:\Users\THAMEEM ALI\SCMS\backend\src\main\java\com\scms\controller\AdminControl
 C:\Users\THAMEEM ALI\SCMS\backend\src\main\java\com\scms\controller\AuthController.java
 C:\Users\THAMEEM ALI\SCMS\backend\src\main\java\com\scms\controller\CategoryController.java
 C:\Users\THAMEEM ALI\SCMS\backend\src\main\java\com\scms\controller\ComplaintController.java
+C:\Users\THAMEEM ALI\SCMS\backend\src\main\java\com\scms\controller\UserController.java
 C:\Users\THAMEEM ALI\SCMS\backend\src\main\java\com\scms\dto\AdminDtos.java
 C:\Users\THAMEEM ALI\SCMS\backend\src\main\java\com\scms\dto\AuthDtos.java
 C:\Users\THAMEEM ALI\SCMS\backend\src\main\java\com\scms\dto\CategoryDtos.java
 C:\Users\THAMEEM ALI\SCMS\backend\src\main\java\com\scms\dto\ComplaintDtos.java
 C:\Users\THAMEEM ALI\SCMS\backend\src\main\java\com\scms\dto\PageResponse.java
+C:\Users\THAMEEM ALI\SCMS\backend\src\main\java\com\scms\dto\ProfileDtos.java
 C:\Users\THAMEEM ALI\SCMS\backend\src\main\java\com\scms\event\ComplaintAssignedEvent.java
 C:\Users\THAMEEM ALI\SCMS\backend\src\main\java\com\scms\event\ComplaintCreatedEvent.java
 C:\Users\THAMEEM ALI\SCMS\backend\src\main\java\com\scms\event\ComplaintStatusChangedEvent.java
@@ -50,4 +52,5 @@ C:\Users\THAMEEM ALI\SCMS\backend\src\main\java\com\scms\service\ComplaintServic
 C:\Users\THAMEEM ALI\SCMS\backend\src\main\java\com\scms\service\ComplaintStatsAggregator.java
 C:\Users\THAMEEM ALI\SCMS\backend\src\main\java\com\scms\service\LoginAttemptService.java
 C:\Users\THAMEEM ALI\SCMS\backend\src\main\java\com\scms\service\LoginThrottleCleanupJob.java
+C:\Users\THAMEEM ALI\SCMS\backend\src\main\java\com\scms\service\ProfileService.java
 C:\Users\THAMEEM ALI\SCMS\backend\src\main\java\com\scms\service\UserDetailsServiceImpl.java
