@@ -43,14 +43,14 @@ const AlertIcon = () => (
 
 export default function LoginPage() {
   const { login } = useAuth()
-  const navigate  = useNavigate()
-  const toast     = useToast()
+  const navigate = useNavigate()
+  const toast = useToast()
 
-  const [form,    setForm]    = useState({ email: '', password: '' })
-  const [errors,  setErrors]  = useState({})
-  const [apiErr,  setApiErr]  = useState('')
+  const [form, setForm] = useState({ email: '', password: '' })
+  const [errors, setErrors] = useState({})
+  const [apiErr, setApiErr] = useState('')
   const [loading, setLoading] = useState(false)
-  const [showPw,  setShowPw]  = useState(false)
+  const [showPw, setShowPw] = useState(false)
 
   /*
     CHANGE in v1.3 — lockout state:
@@ -70,9 +70,9 @@ export default function LoginPage() {
 
   const validate = () => {
     const e = {}
-    if (!form.email)    e.email    = 'Email is required'
+    if (!form.email) e.email = 'Email is required'
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
-                        e.email    = 'Enter a valid email'
+      e.email = 'Enter a valid email'
     if (!form.password) e.password = 'Password is required'
     return e
   }
@@ -88,13 +88,13 @@ export default function LoginPage() {
 
     try {
       const { data } = await api.post('/auth/login', {
-        email:    form.email.trim().toLowerCase(),
+        email: form.email.trim().toLowerCase(),
         password: form.password,
       })
       login(data)
       navigate('/dashboard', { replace: true })
     } catch (err) {
-      const status  = err.response?.status
+      const status = err.response?.status
       const message = err.response?.data?.message
 
       if (status === 429) {
@@ -112,9 +112,9 @@ export default function LoginPage() {
 
   const fillDemo = (type) => {
     const demos = {
-      admin:   { email: 'admin@scms.com',   password: 'Admin@1234' },
-      staff:   { email: 'staff@scms.com',   password: 'Staff@1234' },
-      student: { email: 'student@scms.com', password: 'User@1234'  },
+      admin: { email: 'admin@scms.com', password: 'Admin@1234' },
+      staff: { email: 'staff@scms.com', password: 'Staff@1234' },
+      student: { email: 'student@scms.com', password: 'User@1234' },
     }
     setForm(demos[type])
     setErrors({})
@@ -196,29 +196,6 @@ export default function LoginPage() {
                   : 'Sign in'}
             </button>
           </form>
-
-          {/* Demo accounts — updated with STAFF */}
-          <div className="divider">Quick demo</div>
-          <div className="demo-pill">
-            <strong>Try without registering</strong><br />
-            <span onClick={() => fillDemo('admin')}
-              style={{ cursor: 'pointer', color: 'var(--indigo)', fontWeight: 500 }}>
-              Admin
-            </span>
-            {' — '}<code>admin@scms.com</code> / <code>Admin@1234</code>
-            <br />
-            <span onClick={() => fillDemo('staff')}
-              style={{ cursor: 'pointer', color: 'var(--indigo)', fontWeight: 500 }}>
-              Staff
-            </span>
-            {' — '}<code>staff@scms.com</code> / <code>Staff@1234</code>
-            <br />
-            <span onClick={() => fillDemo('student')}
-              style={{ cursor: 'pointer', color: 'var(--indigo)', fontWeight: 500 }}>
-              Student
-            </span>
-            {' — '}<code>student@scms.com</code> / <code>User@1234</code>
-          </div>
 
           <p className="switch-link">
             No account? <Link to="/register">Create one →</Link>
