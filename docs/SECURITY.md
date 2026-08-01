@@ -25,6 +25,41 @@ correctly instead of accidentally weakening it.
   localStorage.** It's set directly as an HttpOnly cookie by
   `AuthController`, scoped to `Path=/api/auth`. JavaScript — including an
   XSS payload — cannot read it.
+- **Cross-origin cookie delivery**: in the reference deployment, frontend
+  (Vercel) and backend (Render) are on different domains, so the refresh
+  cookie is sent cross-site. This requires `withCredentials: true` on the
+  frontend's HTTP client (already set in `frontend/src/api/axios.js`),
+  `Access-Control-Allow-Credentials: true` on the backend (set via
+  `configuration.setAllowCredentials(true)` — see "CORS" below), and
+  `COOKIE_SECURE=true` (the cookie must be `Secure` for a modern browser
+  to send it cross-site at all over HTTPS).
+
+## CORS
+
+CORS is configured via `setAllowedOriginPatterns()` (not the exact-match-
+only `setAllowedOrigins()`), specifically so that a single configured
+pattern can cover every preview deployment URL a platform like Vercel
+generates, e.g.:
+
+```
+cors.allowed-origins=https://scms-frontend-swart.vercel.app,https://scms-frontend-*.vercel.app
+```
+
+Two things worth knowing if you touch this config:
+
+- `setAllowCredentials(true)` (required for the cross-origin refresh
+  cookie above) is compatible with `setAllowedOriginPatterns()` but
+  **cannot** be combined with a bare `"*"` passed to
+  `setAllowedOrigins()` — the Fetch/CORS spec itself disallows
+  credentialed requests with a wildcard origin, and Spring will throw at
+  startup if you try.
+- A misconfigured or missing origin entry surfaces in the browser as a
+  generic "blocked by CORS policy... No 'Access-Control-Allow-Origin'
+  header" console error — this is frequently the *visible* symptom of an
+  unrelated underlying issue too (e.g. the request 404ing before CORS
+  headers would even be attached, if the frontend is calling the wrong
+  path). Check the actual request URL and backend logs, not just the
+  CORS error text, when diagnosing.
 
 ## CSRF threat model
 
@@ -37,8 +72,11 @@ endpoint authenticated that way (which is everything except two).
 The two cookie-authenticated endpoints are `/api/auth/refresh` and
 `/api/auth/logout`. Mitigations, layered:
 
-1. The cookie is `SameSite=Strict` — it is not sent at all on cross-site
-   navigations or requests in the first place, for any modern browser.
+1. The cookie is `SameSite=Strict` in same-site deployments, or
+   `SameSite=None; Secure` when frontend and backend are on different
+   domains (the reference Vercel+Render deployment) — cross-site
+   delivery requires `SameSite=None`, which in turn requires `Secure`
+   (HTTPS-only) as a browser-enforced precondition.
 2. Even in the worst case (an attacker tricks a logged-in user's browser
    into calling `/api/auth/refresh`), the endpoint only **issues new
    tokens** — it cannot read or modify any application data. A forced
@@ -57,14 +95,15 @@ mutates meaningful data, revisit this.
 header when the request's actual TCP peer (`request.getRemoteAddr()`,
 which cannot be spoofed at the network layer) is in the configured
 `security.trusted-proxies` list. If your Spring Boot container is ever
-reachable directly (not exclusively through your reverse proxy), an
-untrusted peer's claimed `X-Forwarded-For` is ignored entirely and the
-real TCP-layer address is used instead.
+reachable directly (not exclusively through your reverse proxy/PaaS
+edge), an untrusted peer's claimed `X-Forwarded-For` is ignored entirely
+and the real TCP-layer address is used instead.
 
-**Configure `TRUSTED_PROXIES`** to your actual reverse proxy's IP once you
-put one in front of this stack — otherwise IP-based rate limiting will
-(safely, not insecurely) attribute every request to the proxy's own IP
-instead of the real client.
+**Configure `TRUSTED_PROXIES`** to your actual reverse proxy's IP (or your
+PaaS provider's documented edge/ingress IP range, if deploying on a
+platform like Render that sits in front of your container) — otherwise
+IP-based rate limiting will (safely, not insecurely) attribute every
+request to the proxy's own IP instead of the real client.
 
 ## Brute-force protection — two independent layers
 
@@ -94,7 +133,12 @@ a "wipe everything once the cache hits N entries" strategy would.
 - `X-Content-Type-Options: nosniff`
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `Strict-Transport-Security` — enabled by default (`HSTS_ENABLED=true`);
-  disable **only** for local plain-HTTP development.
+  disable **only** for local plain-HTTP development. Render terminates
+  TLS at its edge and forwards plain HTTP internally to the container —
+  confirm `server.forward-headers-strategy=framework` (or equivalent) is
+  set so Spring correctly recognizes the original request as HTTPS for
+  HSTS/secure-cookie purposes, rather than seeing an internal HTTP
+  connection and treating it as insecure.
 
 ## Authorization
 
@@ -106,6 +150,19 @@ a "wipe everything once the cache hits N entries" strategy would.
   not just "any STAFF user").
 - This is deliberate defense in depth: even if one layer has a bug, the
   others still hold.
+
+## Secrets handling
+
+- `JWT_SECRET`, `DB_PASS`, and any SMTP credentials are supplied via
+  environment variables on the hosting platform (Render's Environment
+  tab), never committed to source control. `.env` is git-ignored;
+  `.env.example` documents variable names only, with no real values.
+- **If a real secret is ever accidentally exposed** (committed, pasted
+  into a chat/ticket, logged, etc.), rotate it immediately rather than
+  relying on removing the exposure after the fact — treat any exposed
+  `JWT_SECRET` as compromised (regenerate via `openssl rand -base64 64`
+  and redeploy) and any exposed database password as compromised (change
+  it in Supabase's dashboard and update the corresponding Render env var).
 
 ## Things explicitly out of scope for this pass
 
