@@ -1,14 +1,20 @@
 # SCMS — Smart Complaint Management System
 
-**v2.0 — Production Hardened.** A full-stack grievance/complaint management
+**v2.1 — Cloud Deployed.** A full-stack grievance/complaint management
 system: students file complaints, staff pick them up and resolve them,
 admins oversee everything and run reports. Built with Spring Boot 3,
-React 18, and MySQL 8.
+React 18, and PostgreSQL, deployed on Render (backend) + Vercel (frontend)
++ Supabase (database).
 
 This version is a ground-up production-hardening pass over a prior student
-project. See [CHANGELOG.md](./CHANGELOG.md) for the complete list of fixes,
-and [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) /
-[docs/SECURITY.md](./docs/SECURITY.md) for deeper technical detail.
+project, since migrated from a local Docker/MySQL setup to a real
+multi-provider cloud deployment. See [CHANGELOG.md](./CHANGELOG.md) for the
+complete list of changes, and [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)
+/ [docs/SECURITY.md](./docs/SECURITY.md) for deeper technical detail.
+
+**Live demo:** frontend at your Vercel deployment URL; backend API at your
+Render deployment URL (see `docs/ARCHITECTURE.md` for how they're wired
+together).
 
 ---
 
@@ -16,9 +22,9 @@ and [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) /
 
 ```
 scms/
-├── backend/      Spring Boot 3 REST API (Java 17, MySQL, Flyway, JWT)
+├── backend/      Spring Boot 3 REST API (Java 17, PostgreSQL, Flyway, JWT)
 ├── frontend/      React 18 + Vite SPA
-├── docker-compose.yml
+├── docker-compose.yml    (local dev only — see below)
 └── docs/          Architecture & security notes
 ```
 
@@ -33,7 +39,7 @@ scms/
 
 ---
 
-## Quickest start — Docker Compose
+## Quickest start — Docker Compose (local dev)
 
 ```bash
 git clone <this-repo>
@@ -43,9 +49,9 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Visit **http://localhost:8080**. The backend, frontend, and MySQL all start
-together, with healthchecks gating startup order. Default demo accounts
-(non-production profile only — see below):
+Visit **http://localhost:8080**. The backend, frontend, and a local
+PostgreSQL container all start together, with healthchecks gating startup
+order. Default demo accounts (non-production profile only — see below):
 
 | Role  | Email              | Password    |
 |-------|--------------------|-------------|
@@ -58,25 +64,30 @@ together, with healthchecks gating startup order. Default demo accounts
 > `DataSeeder.java`. For a real first admin account, see "First production
 > admin" below.
 
+> **Note:** the bundled `docker-compose.yml` runs a local PostgreSQL
+> container for convenience — it is not required for cloud deployment
+> (see "Deploying" below), where a managed Postgres provider (Supabase,
+> RDS, Neon, etc.) is the expected target instead.
+
 ---
 
 ## Local development (without Docker)
 
 ### Prerequisites
 
-| Tool    | Version |
-|---------|---------|
-| Java    | 17+     |
-| Maven   | 3.9+    |
-| Node.js | 18+     |
-| MySQL   | 8.x     |
+| Tool       | Version |
+|------------|---------|
+| Java       | 17+     |
+| Maven      | 3.9+    |
+| Node.js    | 18+     |
+| PostgreSQL | 15+     |
 
 ### Backend
 
 ```bash
 cd backend
-# MySQL must be running locally (or point DB_URL at any reachable instance)
-export DB_USER=root DB_PASS=yourpassword JWT_SECRET=$(openssl rand -base64 48)
+# PostgreSQL must be running locally (or point DB_URL at any reachable instance)
+export DB_USER=postgres DB_PASS=yourpassword JWT_SECRET=$(openssl rand -base64 48)
 mvn spring-boot:run
 ```
 
@@ -93,7 +104,9 @@ npm run dev
 ```
 
 Vite's dev server proxies `/api/*` to `http://localhost:8080` (see
-`vite.config.js`) — no CORS configuration needed for local dev.
+`vite.config.js`) — no CORS configuration needed for local dev, and no
+`VITE_API_URL` needs to be set locally (it's only required for a deployed,
+split-origin build — see "Split hosting" below).
 
 ### Running tests
 
@@ -103,19 +116,20 @@ mvn test
 ```
 
 Tests run against an in-memory H2 database (`application-test.properties`)
-— no MySQL or Docker required just to run the suite. See
+— no PostgreSQL or Docker required just to run the suite. See
 `src/test/java/com/scms/` for what's covered: the status-transition state
 machine, JWT issuance/validation/revocation, auth flows (registration,
 login, lockout, IP throttling), the assignment workflow's access control,
 and the soft-delete/aggregate-query behaviour of the repository layer.
 
-> **Honesty note:** this is a meaningful, real test suite — not exhaustive
-> coverage. It was written without the ability to execute `mvn test` in the
-> environment that produced it (no Maven Central network access in that
-> sandbox); the GitHub Actions workflow (`.github/workflows/ci.yml`) is
-> configured to run it on every push, which is where you should expect to
-> see it actually go green. Run it locally first if you want to verify
-> before pushing.
+> **Note on `@WebMvcTest` slices:** if you add a new controller test,
+> remember that `@WebMvcTest` still constructs any registered security
+> `Filter` bean (like `JwtAuthFilter`) even with
+> `@AutoConfigureMockMvc(addFilters = false)` — that flag only skips
+> *invoking* filters during the test, not *building* them. Any filter
+> constructor dependency (e.g. `JwtUtil`) needs a `@MockBean` in the test
+> class, or the Spring context will fail to load. See
+> `AuthControllerTest.java` for a working example.
 
 ---
 
@@ -123,23 +137,24 @@ and the soft-delete/aggregate-query behaviour of the repository layer.
 
 All variables have safe local-dev defaults baked into
 `application.properties` — nothing below is *required* for `mvn
-spring-boot:run` against a local MySQL with default credentials. For any
-real deployment, set at minimum `JWT_SECRET`, `DB_PASS`, `CORS_ORIGINS`,
-`COOKIE_SECURE=true`, and `HSTS_ENABLED=true`.
+spring-boot:run` against a local PostgreSQL with default credentials. For
+any real deployment, set at minimum `JWT_SECRET`, `DB_URL`/`DB_PASS`,
+`CORS_ORIGINS`, `COOKIE_SECURE=true`, and `HSTS_ENABLED=true`.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `DB_URL`, `DB_USER`, `DB_PASS` | local MySQL | Database connection |
+| `DB_URL`, `DB_USER`, `DB_PASS` | local PostgreSQL | Database connection — **use your provider's connection-pooler URL in production** (see `docs/ARCHITECTURE.md`), not a direct connection |
 | `JWT_SECRET` | dev-only placeholder | **Must** be a long random string in any real deployment |
 | `JWT_ACCESS_EXPIRY_MS` | 900000 (15 min) | Access token lifetime |
 | `JWT_REFRESH_EXPIRY_MS` | 604800000 (7 days) | Refresh token lifetime |
-| `CORS_ORIGINS` | `http://localhost:5173` | Comma-separated allowed frontend origins |
+| `CORS_ORIGINS` | `http://localhost:5173` | Comma-separated allowed frontend origins — supports wildcard patterns (e.g. `https://scms-frontend-*.vercel.app`) for platforms that generate per-deploy preview URLs |
 | `COOKIE_SECURE` | true | Set `false` only for local plain-HTTP dev |
 | `HSTS_ENABLED` | true | Set `false` only for local plain-HTTP dev |
 | `TRUSTED_PROXIES` | empty | IPs of reverse proxies allowed to set `X-Forwarded-For` — see `docs/SECURITY.md` |
 | `EMAIL_ENABLED` | false | Set `true` + `SMTP_*` to send real emails; otherwise notifications are logged, not sent |
 | `SMTP_HOST/PORT/USER/PASS` | empty | SMTP credentials, only used when `EMAIL_ENABLED=true` |
 | `SPRING_PROFILES_ACTIVE` | dev | Set to `prod` for real deployments — disables `DataSeeder`'s demo accounts |
+| `VITE_API_URL` *(frontend build-time)* | none | **Required** for any split-host deployment (e.g. Vercel + Render) — full absolute URL to the backend, including the `/api` suffix, e.g. `https://scms-backend.onrender.com/api`. Not needed for local dev (Vite's dev proxy handles it) or same-origin Docker Compose deployments. |
 
 ---
 
@@ -150,7 +165,7 @@ interactively at `/swagger-ui.html` (raw OpenAPI JSON at `/v3/api-docs`).
 Any frontend — not just the bundled React app — can consume it:
 
 1. **Set `CORS_ORIGINS`** to include the calling site's origin(s),
-   comma-separated.
+   comma-separated (wildcard patterns supported — see above).
 2. **Authenticate**: `POST /api/auth/login` with `{email, password}`
    returns `{accessToken, expiresInSeconds, userId, firstName, lastName,
    email, roles}` and sets an HttpOnly refresh-token cookie scoped to
@@ -182,39 +197,95 @@ curl https://your-scms-host/api/complaints \
 
 ## Deploying
 
-### Docker Compose (self-hosted)
+### Reference deployment: Render + Vercel + Supabase
 
-The simplest path for a single VM/server: `docker compose up -d --build`
-with a real `.env`. Put a TLS-terminating reverse proxy (Caddy, Nginx,
-Traefik, or your cloud provider's load balancer) in front of port 8080 if
-you need HTTPS at this layer — set `TRUSTED_PROXIES` to that proxy's IP and
-`COOKIE_SECURE=true`, `HSTS_ENABLED=true`.
+This is the deployment topology this project currently runs on, and the
+one these docs assume unless noted otherwise.
 
-### Split hosting (frontend static host + backend container)
+**1. Database (Supabase):**
+- Create a Supabase project. Use the **connection pooler** URL
+  (`Project Settings → Database → Connection Pooling`, port `6543`,
+  transaction mode), not the direct connection (port `5432`) —
+  most PaaS hosts (including Render) route outbound traffic over IPv4
+  only, while Supabase's direct connection is IPv6-only by default. The
+  pooler is IPv4-reachable.
+- Append `?prepareThreshold=0` to the JDBC URL — PgBouncer in transaction
+  mode doesn't support server-side prepared statement caching the way
+  Hikari otherwise expects.
+- Keep `spring.datasource.hikari.maximum-pool-size` conservative (5–10) —
+  Supabase's pooler enforces its own per-project connection ceiling,
+  especially on free-tier projects.
 
-The frontend's `dist/` build output (`npm run build`) is a static bundle —
-deployable to any static host (Vercel, Netlify, S3+CloudFront, GitHub
-Pages). Point its API calls at your backend's public URL (this requires
-changing the hardcoded relative `/api` base in `frontend/src/api/axios.js`
-to an absolute URL — set it via a build-time environment variable) and set
-that frontend origin in the backend's `CORS_ORIGINS`. Deploy the backend
-container (Railway, Render, Fly.io, ECS, a VM — anywhere that runs a
-Docker image and gives you a MySQL connection string) using
-`backend/Dockerfile` directly.
+**2. Backend (Render):**
+- Deploy `backend/Dockerfile` as a Web Service.
+- Set all required environment variables (see table above) — at minimum
+  `DB_URL` (pooler connection string), `DB_USER`, `DB_PASS`, `JWT_SECRET`,
+  `CORS_ORIGINS`, `SPRING_PROFILES_ACTIVE=prod`.
+- **Size the instance for a JVM + Hibernate workload.** The smallest
+  free-tier instance can both (a) get OOM-killed (exit code 137) during
+  Hibernate/JPA startup, and (b) suffer CPU-credit throttling severe
+  enough to blow past Render's deploy-time port-scan timeout (observed:
+  ~5 minute JVM startup on a starved instance). If you see either
+  symptom, the fix is a larger instance, not a code change. Optionally
+  cap the JVM heap explicitly (`-Xmx`) to avoid the JVM's own memory
+  auto-sizing overestimating what's actually available.
+
+**3. Frontend (Vercel):**
+- Deploy `frontend/` as a Vite project (`npm run build`, output `dist/`).
+- Set the build-time environment variable `VITE_API_URL` to your Render
+  backend's public URL **plus `/api`**, e.g.
+  `https://scms-backend.onrender.com/api`. This is compiled into the
+  static bundle at build time — changing it in the dashboard requires a
+  fresh deploy (not just a cache-busted redeploy) to take effect.
+- Vercel issues a new preview URL on every non-production deploy — make
+  sure your backend's `CORS_ORIGINS` uses a wildcard pattern that covers
+  these (see "Environment variables" above), or every preview link will
+  hit a CORS failure until manually added.
+
+### Docker Compose (self-hosted, single VM)
+
+The simplest path for a single VM/server, using the bundled local
+PostgreSQL container: `docker compose up -d --build` with a real `.env`.
+Put a TLS-terminating reverse proxy (Caddy, Nginx, Traefik, or your cloud
+provider's load balancer) in front of port 8080 if you need HTTPS at this
+layer — set `TRUSTED_PROXIES` to that proxy's IP and `COOKIE_SECURE=true`,
+`HSTS_ENABLED=true`.
+
+### Split hosting, generally (any static host + any container host)
+
+The pattern above (Vercel + Render) generalizes: the frontend's `dist/`
+build output is a static bundle deployable to any static host (Vercel,
+Netlify, S3+CloudFront, GitHub Pages), and the backend is a standard
+Docker image deployable to any container host (Railway, Fly.io, ECS, a
+VM). The two things that matter regardless of which providers you pick:
+
+1. `VITE_API_URL` must be an absolute URL (including `/api`) pointing at
+   wherever the backend actually lives — a relative `/api` path only
+   works when frontend and backend share an origin.
+2. The backend's `CORS_ORIGINS` must include the frontend's actual
+   origin(s).
 
 ### First production admin
 
 `DataSeeder` is disabled when `SPRING_PROFILES_ACTIVE` includes `prod` — no
 demo accounts with known passwords are created. Create your first real
 admin by registering normally (`/register` — creates a USER) and then
-promoting that account directly in the database:
+promoting that account directly in the database. Against Postgres/Supabase
+(via the SQL Editor, or `psql`):
 
 ```sql
-INSERT INTO user_roles (user_id, role_id)
-SELECT u.id, r.id FROM users u, roles r
-WHERE u.email = 'your-real-admin-email@example.com' AND r.name = 'ADMIN';
-DELETE FROM user_roles WHERE user_id = (SELECT id FROM users WHERE email = 'your-real-admin-email@example.com') AND role_id = (SELECT id FROM roles WHERE name = 'USER');
+UPDATE users
+SET role = 'ADMIN'
+WHERE email = 'your-real-admin-email@example.com';
 ```
+
+> Adjust the column/table name above to match your actual schema if
+> you're using a separate `roles` / `user_roles` join table rather than a
+> single `role` column on `users` — check
+> `db/migration/V1__baseline_schema.sql` to confirm which shape your
+> schema uses. Log out and back in afterward so a fresh JWT is issued with
+> the updated role — an already-issued token still carries the old role
+> claim until it's refreshed or expires.
 
 ---
 
@@ -243,7 +314,7 @@ in your copy), here's what was deliberately deferred rather than rushed:
   boundary is already there.
 - **Free-text search is server-side for admins, page-local for
   students/staff.** Full server-side full-text search (Elasticsearch or
-  MySQL FULLTEXT) is a real upgrade path, not implemented here.
+  Postgres full-text search) is a real upgrade path, not implemented here.
 - **No TypeScript.** The frontend is well-organised JS with clear
   prop/response shapes documented in comments, but not statically typed.
 - **No distributed tracing / APM.** Actuator + Prometheus metrics exist;
@@ -256,6 +327,11 @@ in your copy), here's what was deliberately deferred rather than rushed:
   resolved/closed complaints into memory — documented in code as a
   scale limitation to revisit with a native aggregate query if your
   complaint volume reaches tens of thousands.
+- **No live-data MySQL→PostgreSQL migration tooling.** The v2.1 database
+  migration (see CHANGELOG) was performed against a fresh, empty
+  database. If you're moving an existing production MySQL dataset onto
+  this schema, plan a dedicated ETL step (`pgloader` or equivalent) — not
+  covered here.
 
 None of the above block running this in production at realistic
 college-complaint-system scale (hundreds to low thousands of users); they're
