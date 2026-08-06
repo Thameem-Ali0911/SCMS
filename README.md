@@ -6,7 +6,7 @@ admins oversee everything and run reports. Built with Spring Boot 3,
 React 18, and PostgreSQL, deployed on Render (backend) + Vercel (frontend)
 + Supabase (database).
 
-SCMS : [scms-app](scms-frontend-swart.vercel.app)
+SCMS : [scms-app](https://scms-frontend-swart.vercel.app/login)
 
 This version is a ground-up production-hardening pass over a prior student
 project, since migrated from a local Docker/MySQL setup to a real
